@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>課程開班損益試算工具</title>
+<meta name="description" content="輸入定價、學員名單與成本，自動算出損益兩平人數、各招生人數的淨利，以及可列印成 A4 的試算表。資料只存在自己的瀏覽器，不會上傳。">
+<meta name="theme-color" content="#1f6feb">
+<meta property="og:type" content="website">
+<meta property="og:title" content="課程開班損益試算工具">
+<meta property="og:description" content="輸入定價、學員名單與成本，自動算出損益兩平人數與各招生人數的淨利。">
+<meta property="og:locale" content="zh_TW">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231f6feb'/%3E%3Cpath d='M12 46 L26 30 L38 38 L52 16' fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f4f6f9;
+  --card:#ffffff;
+  --ink:#1d2733;
+  --ink-2:#5b6b7c;
+  --ink-3:#8a99a8;
+  --line:#dde4ec;
+  --line-2:#eef2f7;
+  --brand:#1f6feb;
+  --brand-soft:#e8f0fe;
+  --good:#127a4b;
+  --good-soft:#e6f5ee;
+  --bad:#c0342b;
+  --bad-soft:#fdecea;
+  --warn:#8a6100;
+  --warn-soft:#fff5db;
+  --radius:12px;
+}
+*{box-sizing:border-box;}
+/* the UA rule for [hidden] loses to any author display declaration (.field{display:flex}) */
+[hidden]{display:none !important;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",-apple-system,"Segoe UI",sans-serif;
+  font-size:15px;
+  line-height:1.6;
+  -webkit-text-size-adjust:100%;
+}
+.app{max-width:1180px;margin:0 auto;padding:20px 16px 48px;}
+
+/* ---------- top bar ---------- */
+.topbar{
+  display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between;
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:16px 18px;margin-bottom:18px;
+}
+.topbar h1{font-size:21px;margin:0;letter-spacing:.5px;}
+.topbar .sub{margin:4px 0 0;color:var(--ink-2);font-size:13px;}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+.btn{
+  font:inherit;font-size:13px;border:1px solid var(--line);background:#fff;color:var(--ink);
+  border-radius:8px;padding:7px 12px;cursor:pointer;white-space:nowrap;
+}
+.btn:hover{background:var(--line-2);}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff;}
+.btn.primary:hover{background:#1a5fd0;}
+.btn.danger{color:var(--bad);border-color:#f0c8c4;}
+.btn.danger:hover{background:var(--bad-soft);}
+.btn.mini{padding:4px 9px;font-size:12px;}
+.inline{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-2);}
+.save-hint{font-size:12px;color:var(--ink-3);width:100%;text-align:right;}
+
+/* ---------- cards ---------- */
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:18px;margin-bottom:18px;
+}
+.card > h2{
+  display:flex;align-items:center;gap:10px;
+  font-size:17px;margin:0 0 4px;padding-bottom:12px;border-bottom:1px solid var(--line-2);
+}
+.card > h2 .idx{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:24px;height:24px;border-radius:50%;background:var(--brand);color:#fff;
+  font-size:13px;font-weight:700;flex:none;
+}
+.card > h2 .note{margin-left:auto;font-size:12px;font-weight:400;color:var(--ink-3);}
+.hint{font-size:12.5px;color:var(--ink-3);margin:10px 0 0;}
+
+/* ---------- form grid ---------- */
+.grid{display:grid;gap:12px 16px;margin-top:14px;}
+.g5{grid-template-columns:repeat(5,1fr);}
+.g4{grid-template-columns:repeat(4,1fr);}
+.g3{grid-template-columns:repeat(3,1fr);}
+.g2{grid-template-columns:repeat(2,1fr);}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0;}
+.sp2{grid-column:span 2;}
+.sp3{grid-column:span 3;}
+.field > label{font-size:12.5px;color:var(--ink-2);font-weight:500;}
+input,select{
+  font:inherit;font-size:14px;color:var(--ink);
+  border:1px solid var(--line);border-radius:8px;background:#fff;
+  padding:7px 9px;width:100%;min-width:0;
+}
+input:focus,select:focus{outline:2px solid var(--brand-soft);border-color:var(--brand);}
+input[type=number]{text-align:right;}
+input[readonly]{background:var(--line-2);color:var(--ink-2);}
+
+/* ---------- tables ---------- */
+.table-wrap{margin-top:14px;overflow-x:auto;border:1px solid var(--line);border-radius:10px;}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:600px;}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line-2);text-align:left;vertical-align:middle;}
+thead th{background:#f7f9fc;font-size:12.5px;color:var(--ink-2);font-weight:600;white-space:nowrap;}
+tfoot td{background:#f7f9fc;font-weight:600;border-top:1px solid var(--line);border-bottom:none;}
+td.num,th.num{text-align:right;white-space:nowrap;}
+td.mid,th.mid{text-align:center;}
+tbody tr:last-child td{border-bottom:none;}
+.row-actions{width:52px;text-align:center;}
+.del{
+  border:none;background:none;color:var(--ink-3);cursor:pointer;font-size:16px;line-height:1;
+  padding:4px 6px;border-radius:6px;
+}
+.del:hover{background:var(--bad-soft);color:var(--bad);}
+.tbl-tools{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center;}
+.empty{color:var(--ink-3);font-size:13px;text-align:center;padding:18px 10px;}
+
+/* ---------- roster mode tabs ---------- */
+.tabs{display:inline-flex;background:var(--line-2);border-radius:9px;padding:3px;gap:3px;margin-top:14px;}
+.tab{
+  font:inherit;font-size:13px;border:none;background:none;color:var(--ink-2);
+  padding:6px 16px;border-radius:7px;cursor:pointer;
+}
+.tab.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08);}
+
+/* ---------- KPI cards ---------- */
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:16px;}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fbfcfe;}
+.kpi .k{font-size:12.5px;color:var(--ink-2);}
+.kpi .v{font-size:20px;font-weight:700;margin-top:4px;letter-spacing:.3px;word-break:break-all;}
+.kpi .s{font-size:11.5px;color:var(--ink-3);margin-top:2px;}
+.v.pos{color:var(--good);}
+.v.neg{color:var(--bad);}
+
+/* ---------- break-even block ---------- */
+.be{
+  margin-top:16px;border:1px solid var(--line);border-radius:10px;overflow:hidden;
+  display:grid;grid-template-columns:1.1fr 1fr 1fr 1fr;
+}
+.be > div{padding:14px 16px;border-right:1px solid var(--line-2);}
+.be > div:last-child{border-right:none;}
+.be .k{font-size:12.5px;color:var(--ink-2);}
+.be .v{font-size:22px;font-weight:700;margin-top:2px;}
+.be.ok{background:var(--good-soft);}
+.be.ng{background:var(--bad-soft);}
+.be.na{background:var(--warn-soft);}
+.be-msg{grid-column:1 / -1;font-size:13.5px;font-weight:600;}
+.be-msg.ng{color:var(--bad);}
+.be-msg.na{color:var(--warn);}
+
+/* ---------- sensitivity ---------- */
+.sens td.state{font-weight:600;white-space:nowrap;}
+tr.loss td{background:#fef7f6;}
+tr.loss td.state,tr.loss td:nth-child(4){color:var(--bad);}
+tr.profit td{background:#f4fbf7;}
+tr.profit td.state,tr.profit td:nth-child(4){color:var(--good);}
+tr.bep td{background:#fff2c9 !important;box-shadow:inset 0 0 0 9999px rgba(255,213,79,.18);}
+tr.bep td:first-child::after{content:" ◀ 損益兩平";font-size:11px;color:var(--warn);font-weight:700;}
+
+/* ---------- chart ---------- */
+.chart-box{margin-top:18px;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff;}
+.chart-box svg{display:block;width:100%;height:auto;}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--ink-2);padding:6px 4px 2px;}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px;}
+
+/* ---------- footer ---------- */
+.foot{text-align:right;color:var(--ink-3);font-size:12px;padding:6px 4px 0;}
+
+/* ---------- responsive ---------- */
+@media (max-width:960px){
+  .g5,.g4{grid-template-columns:repeat(2,1fr);}
+  .sp3{grid-column:span 2;}
+  .kpis{grid-template-columns:repeat(2,1fr);}
+  .be{grid-template-columns:repeat(2,1fr);}
+}
+@media (max-width:600px){
+  .app{padding:14px 10px 40px;}
+  .g5,.g4,.g3,.g2{grid-template-columns:1fr;}
+  .sp2,.sp3{grid-column:span 1;}
+  .kpis{grid-template-columns:1fr;}
+  .be{grid-template-columns:1fr;}
+  .be > div{border-right:none;border-bottom:1px solid var(--line-2);}
+  .topbar h1{font-size:18px;}
+  /* iOS Safari zooms the whole page when a focused control is under 16px */
+  input,select{font-size:16px;}
+  .del{padding:8px 10px;font-size:18px;}
+}
+
+/* ---------- print (A4) ---------- */
+@media print{
+  @page{size:A4 portrait;margin:12mm;}
+  /* keep the loss / profit / break-even colour coding in the printed PDF */
+  html,body{background:#fff;font-size:10.5pt;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  input::placeholder{color:transparent !important;}
+  input[type=date]::-webkit-calendar-picker-indicator{display:none;}
+  .field input[type=number]{text-align:left;}
+  .app{max-width:none;padding:0;}
+  .no-print{display:none !important;}
+  .card{border:1px solid #bbb;border-radius:0;padding:10px 12px;margin-bottom:10px;break-inside:avoid;}
+  .card.sens-card,.card.roster-card{break-inside:auto;}
+  .card > h2{font-size:13pt;padding-bottom:6px;}
+  .table-wrap{overflow:visible !important;border-color:#bbb;border-radius:0;}
+  table{min-width:0;font-size:9.5pt;}
+  th,td{padding:3px 6px;}
+  thead{display:table-header-group;}
+  tr{break-inside:avoid;}
+  input,select{
+    border:none !important;background:transparent !important;padding:0 !important;
+    color:#000 !important;-webkit-appearance:none;appearance:none;font-size:9.5pt;
+  }
+  input[readonly]{background:transparent !important;}
+  .kpis{grid-template-columns:repeat(3,1fr);gap:8px;}
+  .kpi{border-color:#bbb;padding:7px 9px;}
+  .kpi .v{font-size:13pt;}
+  .be{grid-template-columns:repeat(4,1fr);border-color:#bbb;}
+  .be > div{padding:8px 10px;}
+  .be .v{font-size:14pt;}
+  .tabs{display:none;}
+  .chart-box{border-color:#bbb;break-inside:avoid;}
+  tr.bep td{box-shadow:none !important;background:#ffe08a !important;font-weight:700;}
+  .foot{color:#666;}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ===================== TOP BAR ===================== -->
+  <header class="topbar">
+    <div>
+      <h1>課程開班損益試算工具</h1>
+      <p class="sub">輸入定價、學員名單與各項成本，即時算出損益兩平人數與獲利分析</p>
+    </div>
+    <div class="tools no-print">
+      <label class="inline">幣別
+        <select id="currency" style="width:auto">
+          <option value="TWD">TWD 台幣</option>
+          <option value="USD">USD 美元</option>
+          <option value="CNY">CNY 人民幣</option>
+          <option value="JPY">JPY 日圓</option>
+          <option value="EUR">EUR 歐元</option>
+          <option value="HKD">HKD 港幣</option>
+        </select>
+      </label>
+      <button class="btn primary" id="btnPrint">列印 / 匯出 PDF</button>
+      <button class="btn" id="btnExport">匯出 JSON</button>
+      <button class="btn" id="btnImport">匯入 JSON</button>
+      <button class="btn danger" id="btnReset">清除資料</button>
+      <input type="file" id="fileImport" accept=".json,application/json" hidden>
+    </div>
+    <div class="save-hint no-print" id="saveHint">資料自動儲存於本機瀏覽器</div>
+  </header>
+
+  <!-- ===================== 1. 課程基本資料 ===================== -->
+  <section class="card">
+    <h2><span class="idx">1</span>課程基本資料</h2>
+    <div class="grid g5">
+      <div class="field sp2">
+        <label for="f-name">課程名稱</label>
+        <input id="f-name" type="text" data-bind="meta.name" placeholder="例：AI 簡報實戰班">
+      </div>
+      <div class="field">
+        <label for="f-term">期別</label>
+        <input id="f-term" type="text" data-bind="meta.term" placeholder="例：2026 第 3 期">
+      </div>
+      <div class="field">
+        <label for="f-sessions">堂數</label>
+        <input id="f-sessions" type="number" min="0" step="1" data-bind="meta.sessions" placeholder="0">
+      </div>
+      <div class="field">
+        <label for="f-capacity">預計最大收容人數</label>
+        <input id="f-capacity" type="number" min="1" max="500" step="1" data-bind="meta.capacity" placeholder="30">
+      </div>
+      <div class="field">
+        <label for="f-start">開課日期</label>
+        <input id="f-start" type="date" data-bind="meta.dateStart">
+      </div>
+      <div class="field">
+        <label for="f-end">結課日期</label>
+        <input id="f-end" type="date" data-bind="meta.dateEnd">
+      </div>
+      <div class="field sp3">
+        <label for="f-place">上課地點／備註</label>
+        <input id="f-place" type="text" data-bind="meta.place" placeholder="例：台北市中山區．週六 09:30-16:30">
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 2. 定價 ===================== -->
+  <section class="card">
+    <h2><span class="idx">2</span>定價<span class="note">其他價格方案會出現在學員名單的折扣選單中</span></h2>
+    <div class="grid g3">
+      <div class="field">
+        <label for="f-base">課程原價（單價）</label>
+        <input id="f-base" type="number" min="0" step="any" data-bind="pricing.base" placeholder="0">
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table id="tbl-plans">
+        <thead>
+          <tr>
+            <th style="width:45%">其他價格方案名稱</th>
+            <th class="num" style="width:30%">方案價格</th>
+            <th class="num" style="width:25%">相當折數</th>
+            <th class="row-actions no-print"></th>
+          </tr>
+        </thead>
+        <tbody id="tb-plans"></tbody>
+      </table>
+    </div>
+    <div class="tbl-tools no-print">
+      <button class="btn mini" id="addPlan">＋ 新增價格方案</button>
+    </div>
+  </section>
+
+  <!-- ===================== 3. 學員名單 ===================== -->
+  <section class="card roster-card">
+    <h2><span class="idx">3</span>學員名單</h2>
+
+    <div class="tabs no-print">
+      <button class="tab" data-mode="quick">快速模式</button>
+      <button class="tab" data-mode="list">名單模式</button>
+    </div>
+
+    <!-- 快速模式 -->
+    <div id="pane-quick">
+      <div class="grid g4">
+        <div class="field">
+          <label for="q-count">預估招生人數</label>
+          <input id="q-count" type="number" min="0" step="1" placeholder="0">
+        </div>
+        <div class="field">
+          <label for="q-sel">平均折扣</label>
+          <select id="q-sel"></select>
+        </div>
+        <div class="field" id="q-custom-wrap" hidden>
+          <label for="q-custom" id="q-custom-label">自訂值</label>
+          <input id="q-custom" type="number" min="0" step="any" placeholder="0">
+        </div>
+        <div class="field">
+          <label>平均實收單價</label>
+          <input id="q-unit" type="text" readonly>
+        </div>
+        <div class="field">
+          <label>預估總營收</label>
+          <input id="q-total" type="text" readonly>
+        </div>
+      </div>
+      <p class="hint">快速模式適合尚未確定名單時的初步試算。切換到名單模式可逐筆登記每位學員的實收金額。</p>
+    </div>
+
+    <!-- 名單模式 -->
+    <div id="pane-list" hidden>
+      <div class="table-wrap">
+        <table id="tbl-students">
+          <thead>
+            <tr>
+              <th class="mid" style="width:48px">#</th>
+              <th style="width:30%">學員姓名</th>
+              <th style="width:22%">折扣／方案</th>
+              <th style="width:18%">自訂值</th>
+              <th class="num" style="width:20%">實收金額</th>
+              <th class="row-actions no-print"></th>
+            </tr>
+          </thead>
+          <tbody id="tb-students"></tbody>
+          <tfoot>
+            <tr>
+              <td colspan="4">合計 <span id="st-count">0</span> 人．平均實收單價 <span id="st-avg">-</span></td>
+              <td class="num" id="st-total">-</td>
+              <td class="no-print"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <div class="tbl-tools no-print">
+        <button class="btn mini" id="addStudent">＋ 新增學員</button>
+        <button class="btn mini" id="addStudent5">＋ 新增 5 列</button>
+        <span class="hint" style="margin:0">自訂折數欄位可輸入 88 或 8.8（皆為 88 折）；選「自訂金額」則直接輸入該學員實收金額。</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 4. 成本 ===================== -->
+  <section class="card">
+    <h2><span class="idx">4</span>成本</h2>
+
+    <div class="table-wrap">
+      <table id="tbl-fixed">
+        <thead>
+          <tr>
+            <th colspan="3" style="background:var(--brand-soft);color:var(--ink);font-size:13px">
+              固定成本（不隨人數變動）
+            </th>
+          </tr>
+          <tr>
+            <th style="width:60%">項目名稱</th>
+            <th class="num" style="width:40%">金額</th>
+            <th class="row-actions no-print"></th>
+          </tr>
+        </thead>
+        <tbody id="tb-fixed"></tbody>
+        <tfoot>
+          <tr><td>固定成本小計</td><td class="num" id="fx-total">-</td><td class="no-print"></td></tr>
+        </tfoot>
+      </table>
+    </div>
+    <div class="tbl-tools no-print">
+      <button class="btn mini" id="addFixed">＋ 新增固定成本項目</button>
+    </div>
+
+    <div class="table-wrap">
+      <table id="tbl-var">
+        <thead>
+          <tr>
+            <th colspan="5" style="background:var(--brand-soft);color:var(--ink);font-size:13px">
+              變動成本（每位學員）
+            </th>
+          </tr>
+          <tr>
+            <th style="width:40%">項目名稱</th>
+            <th style="width:22%">計算方式</th>
+            <th class="num" style="width:20%">數值</th>
+            <th class="num" style="width:18%">每人金額</th>
+            <th class="row-actions no-print"></th>
+          </tr>
+        </thead>
+        <tbody id="tb-var"></tbody>
+        <tfoot>
+          <tr>
+            <td colspan="3">每人變動成本小計</td>
+            <td class="num" id="vr-total">-</td>
+            <td class="no-print"></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    <div class="tbl-tools no-print">
+      <button class="btn mini" id="addVar">＋ 新增變動成本項目</button>
+      <span class="hint" style="margin:0">百分比項目以「平均實收單價」為基準計算（例：金流手續費 2.8%）。</span>
+    </div>
+  </section>
+
+  <!-- ===================== 5. 分析結果 ===================== -->
+  <section class="card sens-card">
+    <h2><span class="idx">5</span>分析結果<span class="note" id="basisNote"></span></h2>
+
+    <div class="kpis">
+      <div class="kpi"><div class="k">總營收</div><div class="v" id="kpi-rev">-</div><div class="s" id="kpi-rev-s">-</div></div>
+      <div class="kpi"><div class="k">總成本</div><div class="v" id="kpi-cost">-</div><div class="s" id="kpi-cost-s">-</div></div>
+      <div class="kpi"><div class="k">淨利</div><div class="v" id="kpi-profit">-</div><div class="s">總營收 − 總成本</div></div>
+      <div class="kpi"><div class="k">毛利率</div><div class="v" id="kpi-margin">-</div><div class="s">淨利 ÷ 總營收</div></div>
+      <div class="kpi"><div class="k">單位貢獻邊際</div><div class="v" id="kpi-cm">-</div><div class="s">平均實收單價 − 每人變動成本</div></div>
+    </div>
+
+    <div class="be" id="beBox">
+      <div>
+        <div class="k">損益兩平人數</div>
+        <div class="v" id="be-num">-</div>
+      </div>
+      <div><div class="k">平均實收單價</div><div class="v" id="be-unit" style="font-size:17px">-</div></div>
+      <div><div class="k">每人變動成本</div><div class="v" id="be-var" style="font-size:17px">-</div></div>
+      <div><div class="k">目前招生人數</div><div class="v" id="be-cur" style="font-size:17px">-</div></div>
+      <div class="be-msg" id="be-msg" hidden></div>
+    </div>
+
+    <div class="chart-box">
+      <div class="legend">
+        <span><i style="background:#1f6feb"></i>淨利曲線</span>
+        <span><i style="background:#127a4b;opacity:.28"></i>獲利區</span>
+        <span><i style="background:#c0342b;opacity:.28"></i>虧損區</span>
+        <span><i style="background:#e0a800"></i>損益兩平點</span>
+      </div>
+      <div id="chart"></div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="sens">
+        <thead>
+          <tr>
+            <th class="num" style="width:14%">招生人數</th>
+            <th class="num" style="width:22%">營收</th>
+            <th class="num" style="width:22%">總成本</th>
+            <th class="num" style="width:22%">淨利</th>
+            <th class="mid" style="width:20%">是否達標</th>
+          </tr>
+        </thead>
+        <tbody id="tb-sens"></tbody>
+      </table>
+    </div>
+    <p class="hint" id="sensNote"></p>
+  </section>
+
+  <div class="foot">製作者：黃政文</div>
+</div>
+
+<script>
+"use strict";
+
+/* ========================= constants ========================= */
+const STORE_KEY = "course_pl_calc_v1";
+
+const CURRENCIES = {
+  TWD:{sym:"NT$", dec:0}, USD:{sym:"US$", dec:2}, CNY:{sym:"CN¥", dec:0},
+  JPY:{sym:"JP¥", dec:0}, EUR:{sym:"€", dec:2}, HKD:{sym:"HK$", dec:0}
+};
+
+// fixed discount options shared by quick mode and roster rows
+const RATE_OPTIONS = [
+  {v:"base",      t:"原價"},
+  {v:"rate:0.95", t:"95 折"},
+  {v:"rate:0.9",  t:"9 折"},
+  {v:"rate:0.85", t:"85 折"},
+  {v:"rate:0.8",  t:"8 折"},
+  {v:"rate:0",    t:"免費"}
+];
+
+/* ========================= state ========================= */
+function uid(){ return Math.random().toString(36).slice(2,9); }
+
+// ids are internal only and get written straight into data-id / <option value>
+// attributes, so an imported file never gets to supply one with markup in it
+function safeId(v){
+  return (typeof v === "string" && /^[A-Za-z0-9_-]{1,32}$/.test(v)) ? v : uid();
+}
+
+function defaultState(){
+  return {
+    currency:"TWD",
+    meta:{ name:"", term:"", dateStart:"", dateEnd:"", place:"", sessions:6, capacity:30 },
+    pricing:{ base:0, plans:[ {id:uid(), name:"早鳥價", price:0}, {id:uid(), name:"團報價", price:0} ] },
+    roster:{
+      mode:"quick",
+      quick:{ count:0, sel:"base", customRate:0, customAmount:0 },
+      students:[]
+    },
+    costs:{
+      fixed:[
+        {id:uid(), name:"講師鐘點", amount:0},
+        {id:uid(), name:"場地租金", amount:0},
+        {id:uid(), name:"行銷廣告", amount:0},
+        {id:uid(), name:"行政人事", amount:0},
+        {id:uid(), name:"其他雜支", amount:0}
+      ],
+      variable:[
+        {id:uid(), name:"教材印製", type:"amount", value:0},
+        {id:uid(), name:"餐飲茶水", type:"amount", value:0},
+        {id:uid(), name:"結業證書", type:"amount", value:0},
+        {id:uid(), name:"平台／金流手續費", type:"percent", value:2.8}
+      ]
+    }
+  };
+}
+
+let state = defaultState();
+
+/* ========================= helpers ========================= */
+function num(v){ const n = parseFloat(v); return Number.isFinite(n) ? n : 0; }
+function intOf(v){ const n = Math.round(num(v)); return Number.isFinite(n) ? n : 0; }
+
+function cur(){ return CURRENCIES[state.currency] || CURRENCIES.TWD; }
+
+function fmtMoney(v){
+  if(!Number.isFinite(v)) return "-";
+  const c = cur();
+  const sign = v < 0 ? "-" : "";
+  const n = Math.abs(v).toLocaleString("en-US",{minimumFractionDigits:c.dec, maximumFractionDigits:c.dec});
+  return sign + c.sym + n;
+}
+// axis labels on a phone-width chart: 16200 -> 16k, currency symbol moves to the axis title
+function fmtCompact(v){
+  if(!Number.isFinite(v)) return "-";
+  const a = Math.abs(v), sign = v < 0 ? "-" : "";
+  if(a >= 1000000) return sign + (a/1000000).toFixed(a >= 10000000 ? 0 : 1) + "M";
+  if(a >= 1000)    return sign + Math.round(a/1000) + "k";
+  return sign + Math.round(a);
+}
+function fmtNum(v, dec){
+  if(!Number.isFinite(v)) return "-";
+  return v.toLocaleString("en-US",{minimumFractionDigits:dec||0, maximumFractionDigits:dec||0});
+}
+function fmtPct(v){
+  if(!Number.isFinite(v)) return "-";
+  return (v*100).toFixed(1) + "%";
+}
+function esc(s){
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function(m){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[m];
+  });
+}
+function getPath(obj, path){
+  return path.split(".").reduce(function(o,k){ return o == null ? undefined : o[k]; }, obj);
+}
+function setPath(obj, path, val){
+  const keys = path.split(".");
+  const last = keys.pop();
+  const target = keys.reduce(function(o,k){ return o[k]; }, obj);
+  target[last] = val;
+}
+
+// custom discount input: 88 and 8.8 both mean 88 折
+function normalizeRate(v){
+  const n = num(v);
+  if(n <= 0) return 0;
+  return n <= 10 ? n / 10 : n / 100;
+}
+
+/* ========================= pricing logic ========================= */
+function planById(id){
+  return state.pricing.plans.filter(function(p){ return p.id === id; })[0] || null;
+}
+
+// resolve one selection ({sel, customRate, customAmount}) into a received amount
+function amountOf(row){
+  const base = num(state.pricing.base);
+  const sel = row.sel || "base";
+  if(sel === "base") return base;
+  if(sel === "custom_rate") return base * normalizeRate(row.customRate);
+  if(sel === "custom_amount") return num(row.customAmount);
+  if(sel.indexOf("rate:") === 0) return base * num(sel.slice(5));
+  if(sel.indexOf("plan:") === 0){
+    const p = planById(sel.slice(5));
+    return p ? num(p.price) : base;
+  }
+  return base;
+}
+
+function selectOptionsHtml(sel){
+  let html = "";
+  RATE_OPTIONS.forEach(function(o){
+    html += '<option value="' + o.v + '"' + (sel === o.v ? " selected" : "") + ">" + o.t + "</option>";
+  });
+  const plans = state.pricing.plans.filter(function(p){ return String(p.name).trim() !== ""; });
+  if(plans.length){
+    html += '<optgroup label="價格方案">';
+    plans.forEach(function(p){
+      const v = "plan:" + p.id;
+      html += '<option value="' + v + '"' + (sel === v ? " selected" : "") + ">" + esc(p.name) + "</option>";
+    });
+    html += "</optgroup>";
+  }
+  html += '<optgroup label="自訂">';
+  html += '<option value="custom_rate"' + (sel === "custom_rate" ? " selected" : "") + ">自訂折數</option>";
+  html += '<option value="custom_amount"' + (sel === "custom_amount" ? " selected" : "") + ">自訂金額</option>";
+  html += "</optgroup>";
+  return html;
+}
+
+/* ========================= core computation ========================= */
+function compute(){
+  const base = num(state.pricing.base);
+  const r = state.roster;
+
+  let count, revenue;
+  if(r.mode === "quick"){
+    count = Math.max(0, intOf(r.quick.count));
+    revenue = count * amountOf(r.quick);
+  }else{
+    count = r.students.length;
+    revenue = r.students.reduce(function(s, st){ return s + amountOf(st); }, 0);
+  }
+
+  const avgUnit = count > 0 ? revenue / count : 0;
+  // analysis basis: use actual average when a roster exists, otherwise list price
+  const unit = count > 0 ? avgUnit : base;
+  const usingBase = count === 0;
+
+  const fixedTotal = state.costs.fixed.reduce(function(s, i){ return s + num(i.amount); }, 0);
+  const varFlat = state.costs.variable
+    .filter(function(i){ return i.type === "amount"; })
+    .reduce(function(s, i){ return s + num(i.value); }, 0);
+  const varPctSum = state.costs.variable
+    .filter(function(i){ return i.type === "percent"; })
+    .reduce(function(s, i){ return s + num(i.value); }, 0) / 100;
+
+  const varPerHead = varFlat + varPctSum * unit;
+  const cm = unit - varPerHead;                       // contribution margin per student
+
+  const varTotal = count * varFlat + varPctSum * revenue;
+  const totalCost = fixedTotal + varTotal;
+  const profit = revenue - totalCost;
+  const margin = revenue > 0 ? profit / revenue : NaN;
+
+  let bep = null, bepState = "ok";
+  if(unit <= 0){
+    bepState = "na";                                   // no price entered yet
+  }else if(cm <= 0){
+    bepState = "never";                                // price can never cover variable cost
+  }else if(fixedTotal <= 0){
+    bep = 1;                                           // no fixed cost: profitable from the 1st student
+  }else{
+    bep = Math.ceil(fixedTotal / cm);
+  }
+
+  const capacity = Math.max(1, Math.min(500, intOf(state.meta.capacity) || 1));
+
+  return {
+    base:base, count:count, revenue:revenue, avgUnit:avgUnit, unit:unit, usingBase:usingBase,
+    fixedTotal:fixedTotal, varFlat:varFlat, varPctSum:varPctSum, varPerHead:varPerHead,
+    cm:cm, varTotal:varTotal, totalCost:totalCost, profit:profit, margin:margin,
+    bep:bep, bepState:bepState, capacity:capacity
+  };
+}
+
+function rowAt(c, n){
+  const revenue = n * c.unit;
+  const totalCost = c.fixedTotal + n * (c.varFlat + c.varPctSum * c.unit);
+  return { n:n, revenue:revenue, totalCost:totalCost, profit:revenue - totalCost };
+}
+
+/* ========================= renderers: structural ========================= */
+function renderPlans(){
+  const tb = document.getElementById("tb-plans");
+  if(!state.pricing.plans.length){
+    tb.innerHTML = '<tr><td colspan="4" class="empty">尚未新增其他價格方案</td></tr>';
+    return;
+  }
+  tb.innerHTML = state.pricing.plans.map(function(p){
+    return '<tr data-kind="plan" data-id="' + p.id + '">' +
+      '<td><input type="text" data-f="name" value="' + esc(p.name) + '" placeholder="方案名稱"></td>' +
+      '<td class="num"><input type="number" min="0" step="any" data-f="price" value="' + esc(p.price) + '"></td>' +
+      '<td class="num" data-c="rate">-</td>' +
+      '<td class="row-actions no-print"><button class="del" data-del="plan" title="刪除">✕</button></td>' +
+      "</tr>";
+  }).join("");
+}
+
+function renderStudents(){
+  const tb = document.getElementById("tb-students");
+  if(!state.roster.students.length){
+    tb.innerHTML = '<tr><td colspan="6" class="empty">尚無學員，請按「＋ 新增學員」建立名單</td></tr>';
+    return;
+  }
+  tb.innerHTML = state.roster.students.map(function(s, i){
+    const isRate = s.sel === "custom_rate";
+    const isAmt = s.sel === "custom_amount";
+    const showCustom = isRate || isAmt;
+    const val = isAmt ? s.customAmount : s.customRate;
+    return '<tr data-kind="student" data-id="' + s.id + '">' +
+      '<td class="mid">' + (i + 1) + "</td>" +
+      '<td><input type="text" data-f="name" value="' + esc(s.name) + '" placeholder="學員姓名"></td>' +
+      '<td><select data-f="sel">' + selectOptionsHtml(s.sel) + "</select></td>" +
+      '<td><input type="number" min="0" step="any" data-f="custom" value="' + esc(val) + '"' +
+        (showCustom ? "" : " hidden") +
+        ' placeholder="' + (isAmt ? "實收金額" : "折數 88") + '"></td>' +
+      '<td class="num" data-c="amt">-</td>' +
+      '<td class="row-actions no-print"><button class="del" data-del="student" title="刪除">✕</button></td>' +
+      "</tr>";
+  }).join("");
+}
+
+function renderFixed(){
+  const tb = document.getElementById("tb-fixed");
+  if(!state.costs.fixed.length){
+    tb.innerHTML = '<tr><td colspan="3" class="empty">尚未新增固定成本項目</td></tr>';
+    return;
+  }
+  tb.innerHTML = state.costs.fixed.map(function(i){
+    return '<tr data-kind="fixed" data-id="' + i.id + '">' +
+      '<td><input type="text" data-f="name" value="' + esc(i.name) + '" placeholder="項目名稱"></td>' +
+      '<td class="num"><input type="number" min="0" step="any" data-f="amount" value="' + esc(i.amount) + '"></td>' +
+      '<td class="row-actions no-print"><button class="del" data-del="fixed" title="刪除">✕</button></td>' +
+      "</tr>";
+  }).join("");
+}
+
+function renderVar(){
+  const tb = document.getElementById("tb-var");
+  if(!state.costs.variable.length){
+    tb.innerHTML = '<tr><td colspan="5" class="empty">尚未新增變動成本項目</td></tr>';
+    return;
+  }
+  tb.innerHTML = state.costs.variable.map(function(i){
+    return '<tr data-kind="var" data-id="' + i.id + '">' +
+      '<td><input type="text" data-f="name" value="' + esc(i.name) + '" placeholder="項目名稱"></td>' +
+      '<td><select data-f="type">' +
+        '<option value="amount"' + (i.type === "amount" ? " selected" : "") + ">固定金額</option>" +
+        '<option value="percent"' + (i.type === "percent" ? " selected" : "") + ">佔單價百分比</option>" +
+      "</select></td>" +
+      '<td class="num"><input type="number" min="0" step="any" data-f="value" value="' + esc(i.value) + '"></td>' +
+      '<td class="num" data-c="per">-</td>' +
+      '<td class="row-actions no-print"><button class="del" data-del="var" title="刪除">✕</button></td>' +
+      "</tr>";
+  }).join("");
+}
+
+function renderQuickSelect(){
+  const sel = document.getElementById("q-sel");
+  sel.innerHTML = selectOptionsHtml(state.roster.quick.sel);
+}
+
+function renderModeTabs(){
+  const mode = state.roster.mode;
+  document.querySelectorAll(".tab").forEach(function(b){
+    b.classList.toggle("on", b.dataset.mode === mode);
+  });
+  document.getElementById("pane-quick").hidden = mode !== "quick";
+  document.getElementById("pane-list").hidden = mode !== "list";
+}
+
+function renderBasicFields(){
+  document.querySelectorAll("[data-bind]").forEach(function(el){
+    el.value = getPath(state, el.dataset.bind);
+  });
+  document.getElementById("currency").value = state.currency;
+  document.getElementById("q-count").value = state.roster.quick.count;
+  syncQuickCustom();
+}
+
+function syncQuickCustom(){
+  const q = state.roster.quick;
+  const wrap = document.getElementById("q-custom-wrap");
+  const label = document.getElementById("q-custom-label");
+  const input = document.getElementById("q-custom");
+  const isRate = q.sel === "custom_rate";
+  const isAmt = q.sel === "custom_amount";
+  wrap.hidden = !(isRate || isAmt);
+  if(isRate){ label.textContent = "自訂折數（88 或 8.8）"; input.value = q.customRate; }
+  if(isAmt){ label.textContent = "自訂平均實收金額"; input.value = q.customAmount; }
+}
+
+function renderAll(){
+  renderBasicFields();
+  renderPlans();
+  renderQuickSelect();
+  renderStudents();
+  renderFixed();
+  renderVar();
+  renderModeTabs();
+  refresh();
+}
+
+/* ========================= renderers: live values ========================= */
+function refresh(){
+  const c = compute();
+  const base = c.base;
+
+  // --- plans: equivalent discount rate
+  document.querySelectorAll('#tb-plans tr[data-id]').forEach(function(tr){
+    const p = planById(tr.dataset.id);
+    const cell = tr.querySelector('[data-c="rate"]');
+    if(!p || !cell) return;
+    cell.textContent = (base > 0 && num(p.price) > 0)
+      ? (num(p.price) / base * 100).toFixed(1) + " 折"
+      : "-";
+  });
+
+  // --- quick mode
+  const qUnit = amountOf(state.roster.quick);
+  document.getElementById("q-unit").value = fmtMoney(qUnit);
+  document.getElementById("q-total").value = fmtMoney(qUnit * Math.max(0, intOf(state.roster.quick.count)));
+
+  // --- students
+  document.querySelectorAll('#tb-students tr[data-id]').forEach(function(tr){
+    const s = state.roster.students.filter(function(x){ return x.id === tr.dataset.id; })[0];
+    const cell = tr.querySelector('[data-c="amt"]');
+    if(!s || !cell) return;
+    cell.textContent = fmtMoney(amountOf(s));
+  });
+  const listCount = state.roster.students.length;
+  const listTotal = state.roster.students.reduce(function(s, st){ return s + amountOf(st); }, 0);
+  document.getElementById("st-count").textContent = listCount;
+  document.getElementById("st-total").textContent = fmtMoney(listTotal);
+  document.getElementById("st-avg").textContent = listCount > 0 ? fmtMoney(listTotal / listCount) : "-";
+
+  // --- costs
+  document.getElementById("fx-total").textContent = fmtMoney(c.fixedTotal);
+  document.querySelectorAll('#tb-var tr[data-id]').forEach(function(tr){
+    const it = state.costs.variable.filter(function(x){ return x.id === tr.dataset.id; })[0];
+    const cell = tr.querySelector('[data-c="per"]');
+    if(!it || !cell) return;
+    cell.textContent = it.type === "percent"
+      ? fmtMoney(num(it.value) / 100 * c.unit)
+      : fmtMoney(num(it.value));
+  });
+  document.getElementById("vr-total").textContent = fmtMoney(c.varPerHead);
+
+  // --- KPI cards
+  const rev = document.getElementById("kpi-rev");
+  rev.textContent = fmtMoney(c.revenue);
+  rev.className = "v";
+  document.getElementById("kpi-rev-s").textContent = c.count + " 人 × 平均 " + fmtMoney(c.avgUnit);
+
+  document.getElementById("kpi-cost").textContent = fmtMoney(c.totalCost);
+  document.getElementById("kpi-cost-s").textContent =
+    "固定 " + fmtMoney(c.fixedTotal) + " ＋ 變動 " + fmtMoney(c.varTotal);
+
+  const pf = document.getElementById("kpi-profit");
+  pf.textContent = fmtMoney(c.profit);
+  pf.className = "v " + (c.profit > 0 ? "pos" : (c.profit < 0 ? "neg" : ""));
+
+  const mg = document.getElementById("kpi-margin");
+  mg.textContent = Number.isFinite(c.margin) ? fmtPct(c.margin) : "-";
+  mg.className = "v " + (c.margin > 0 ? "pos" : (c.margin < 0 ? "neg" : ""));
+
+  const cmEl = document.getElementById("kpi-cm");
+  cmEl.textContent = fmtMoney(c.cm);
+  cmEl.className = "v " + (c.cm > 0 ? "pos" : (c.cm < 0 ? "neg" : ""));
+
+  // --- break-even block
+  const box = document.getElementById("beBox");
+  const msg = document.getElementById("be-msg");
+  const beNum = document.getElementById("be-num");
+  box.classList.remove("ok","ng","na");
+  msg.hidden = true; msg.className = "be-msg"; msg.style.color = "";
+
+  if(c.bepState === "na"){
+    beNum.textContent = "-";
+    box.classList.add("na");
+    msg.hidden = false; msg.className = "be-msg na";
+    msg.textContent = "請先輸入課程原價，或於名單模式登記學員實收金額。";
+  }else if(c.bepState === "never"){
+    beNum.textContent = "無解";
+    box.classList.add("ng");
+    msg.hidden = false; msg.className = "be-msg ng";
+    msg.textContent = "此定價永遠無法回本：平均實收單價 " + fmtMoney(c.unit) +
+      " ≦ 每人變動成本 " + fmtMoney(c.varPerHead) + "，每多收一位學員都會擴大虧損。請調高定價或降低變動成本。";
+  }else{
+    beNum.textContent = fmtNum(c.bep) + " 人";
+    const reachable = c.bep <= c.capacity;
+    box.classList.add(reachable ? "ok" : "ng");
+    msg.hidden = false;
+    if(!reachable){
+      msg.className = "be-msg ng";
+      msg.textContent = "損益兩平人數 " + fmtNum(c.bep) + " 人已超過最大收容人數 " +
+        fmtNum(c.capacity) + " 人，此開班條件下無法獲利。";
+    }else if(c.count >= c.bep){
+      msg.className = "be-msg";
+      msg.style.color = "var(--good)";
+      msg.textContent = "目前 " + fmtNum(c.count) + " 人已達損益兩平，每多收一位學員增加淨利 " +
+        fmtMoney(c.cm) + "。";
+    }else{
+      msg.className = "be-msg";
+      msg.style.color = "var(--ink-2)";
+      msg.textContent = "目前 " + fmtNum(c.count) + " 人，尚差 " + fmtNum(c.bep - c.count) +
+        " 人達損益兩平；每多收一位學員增加淨利 " + fmtMoney(c.cm) + "。";
+    }
+  }
+  document.getElementById("be-unit").textContent = fmtMoney(c.unit);
+  document.getElementById("be-var").textContent = fmtMoney(c.varPerHead);
+  document.getElementById("be-cur").textContent = fmtNum(c.count) + " 人";
+
+  document.getElementById("basisNote").textContent = c.usingBase
+    ? "尚無學員資料，分析以課程原價為單價基準"
+    : "分析以名單平均實收單價 " + fmtMoney(c.unit) + " 為基準";
+
+  scheduleHeavy(c);
+  scheduleSave();
+}
+
+// the sensitivity table and the chart are rebuilt from scratch for every seat up
+// to 收容人數 (max 500), which is too much to redo on each keystroke on a phone.
+// KPIs and the break-even block above stay synchronous.
+let heavyTimer = null;
+function scheduleHeavy(c){
+  clearTimeout(heavyTimer);
+  heavyTimer = setTimeout(function(){
+    heavyTimer = null;
+    renderSensitivity(c);
+    renderChart(c);
+  }, 120);
+}
+
+function renderSensitivity(c){
+  const tb = document.getElementById("tb-sens");
+  const note = document.getElementById("sensNote");
+  if(c.unit <= 0){
+    tb.innerHTML = '<tr><td colspan="5" class="empty">請先輸入課程原價後即可產生敏感度分析</td></tr>';
+    note.textContent = "";
+    return;
+  }
+  let html = "";
+  for(let n = 1; n <= c.capacity; n++){
+    const r = rowAt(c, n);
+    const isBep = (c.bepState === "ok" && n === c.bep);
+    const cls = (r.profit >= 0 ? "profit" : "loss") + (isBep ? " bep" : "");
+    html += '<tr class="' + cls + '">' +
+      '<td class="num">' + n + "</td>" +
+      '<td class="num">' + fmtMoney(r.revenue) + "</td>" +
+      '<td class="num">' + fmtMoney(r.totalCost) + "</td>" +
+      '<td class="num">' + fmtMoney(r.profit) + "</td>" +
+      '<td class="mid state">' + (r.profit >= 0 ? "達標 獲利" : "未達標 虧損") + "</td>" +
+      "</tr>";
+  }
+  tb.innerHTML = html;
+  note.textContent = "以每人 " + fmtMoney(c.unit) + " 計算，共列出 1 至 " + c.capacity +
+    " 人。黃色列為損益兩平人數，綠底為獲利、紅底為虧損。";
+}
+
+/* ========================= SVG chart ========================= */
+function renderChart(c){
+  const host = document.getElementById("chart");
+  if(c.unit <= 0){
+    host.innerHTML = '<div class="empty">請先輸入課程原價後即可產生淨利曲線</div>';
+    return;
+  }
+  // the svg scales to the container width, so a phone-width box needs its own
+  // geometry: fewer ticks, shorter labels and larger type in viewBox units
+  const narrow = host.clientWidth > 0 && host.clientWidth < 560;
+  const W = narrow ? 380 : 820, H = narrow ? 300 : 350;
+  const padL = narrow ? 50 : 82, padR = narrow ? 14 : 22;
+  const padT = narrow ? 30 : 34, padB = narrow ? 34 : 42;
+  const fsTick = narrow ? 13 : 11, fsAxis = narrow ? 13 : 11.5, fsBep = narrow ? 14 : 12;
+  const yLabel = narrow ? fmtCompact : fmtMoney;
+  const x0 = padL, x1 = W - padR, y0 = padT, y1 = H - padB;
+  const cap = c.capacity;
+
+  const pts = [];
+  for(let n = 1; n <= cap; n++) pts.push(rowAt(c, n));
+
+  let lo = Math.min(0, Math.min.apply(null, pts.map(function(p){ return p.profit; })));
+  let hi = Math.max(0, Math.max.apply(null, pts.map(function(p){ return p.profit; })));
+  if(hi - lo < 1){ hi = lo + 1; }
+  const span = hi - lo;
+  lo -= span * 0.08; hi += span * 0.08;
+
+  const sx = function(n){ return cap === 1 ? (x0 + x1) / 2 : x0 + (n - 1) / (cap - 1) * (x1 - x0); };
+  const sy = function(v){ return y1 - (v - lo) / (hi - lo) * (y1 - y0); };
+  const yZero = Math.max(y0, Math.min(y1, sy(0)));
+
+  let g = "";
+
+  // horizontal gridlines + y labels
+  for(let i = 0; i <= 4; i++){
+    const v = lo + (hi - lo) * i / 4;
+    const y = sy(v);
+    g += '<line x1="' + x0 + '" y1="' + y.toFixed(1) + '" x2="' + x1 + '" y2="' + y.toFixed(1) +
+         '" stroke="#eef2f7" stroke-width="1"/>';
+    g += '<text x="' + (x0 - 8) + '" y="' + (y + fsTick * 0.36).toFixed(1) +
+         '" text-anchor="end" font-size="' + fsTick + '" fill="#8a99a8">' + esc(yLabel(v)) + "</text>";
+  }
+
+  // area between the profit line and the zero line, clipped into gain / loss halves
+  const linePath = pts.map(function(p, i){
+    return (i ? "L" : "M") + sx(p.n).toFixed(1) + " " + sy(p.profit).toFixed(1);
+  }).join(" ");
+  const areaPath = linePath + " L" + sx(pts[pts.length - 1].n).toFixed(1) + " " + yZero.toFixed(1) +
+                   " L" + sx(pts[0].n).toFixed(1) + " " + yZero.toFixed(1) + " Z";
+
+  g += '<defs>' +
+       '<clipPath id="clipPos"><rect x="' + x0 + '" y="' + y0 + '" width="' + (x1 - x0) +
+         '" height="' + Math.max(0, yZero - y0).toFixed(1) + '"/></clipPath>' +
+       '<clipPath id="clipNeg"><rect x="' + x0 + '" y="' + yZero.toFixed(1) + '" width="' + (x1 - x0) +
+         '" height="' + Math.max(0, y1 - yZero).toFixed(1) + '"/></clipPath>' +
+       "</defs>";
+  g += '<path d="' + areaPath + '" fill="#127a4b" opacity="0.16" clip-path="url(#clipPos)"/>';
+  g += '<path d="' + areaPath + '" fill="#c0342b" opacity="0.16" clip-path="url(#clipNeg)"/>';
+
+  // zero line
+  g += '<line x1="' + x0 + '" y1="' + yZero.toFixed(1) + '" x2="' + x1 + '" y2="' + yZero.toFixed(1) +
+       '" stroke="#94a3b4" stroke-width="1" stroke-dasharray="5 4"/>';
+
+  // axes
+  g += '<line x1="' + x0 + '" y1="' + y0 + '" x2="' + x0 + '" y2="' + y1 + '" stroke="#cfd8e3"/>';
+  g += '<line x1="' + x0 + '" y1="' + y1 + '" x2="' + x1 + '" y2="' + y1 + '" stroke="#cfd8e3"/>';
+
+  // x ticks: evenly spaced, plus the capacity value when it does not crowd the last tick
+  const step = Math.max(1, Math.ceil(cap / (narrow ? 4 : 8)));
+  const ticks = [];
+  for(let n = 1; n <= cap; n += step) ticks.push(n);
+  if(cap > 1 && cap - ticks[ticks.length - 1] >= step * 0.6) ticks.push(cap);
+  ticks.forEach(function(n){
+    const x = sx(n);
+    g += '<line x1="' + x.toFixed(1) + '" y1="' + y1 + '" x2="' + x.toFixed(1) + '" y2="' + (y1 + 4) +
+         '" stroke="#cfd8e3"/>';
+    g += '<text x="' + x.toFixed(1) + '" y="' + (y1 + fsTick + 6).toFixed(1) +
+         '" text-anchor="middle" font-size="' + fsTick + '" fill="#8a99a8">' + n + "</text>";
+  });
+
+  // profit line
+  g += '<path d="' + linePath + '" fill="none" stroke="#1f6feb" stroke-width="2.2" ' +
+       'stroke-linejoin="round" stroke-linecap="round"/>';
+
+  // break-even marker
+  if(c.bepState === "ok" && c.bep >= 1 && c.bep <= cap){
+    const bx = sx(c.bep), by = sy(rowAt(c, c.bep).profit);
+    g += '<line x1="' + bx.toFixed(1) + '" y1="' + y0 + '" x2="' + bx.toFixed(1) + '" y2="' + y1 +
+         '" stroke="#e0a800" stroke-width="1.4" stroke-dasharray="4 4"/>';
+    g += '<circle cx="' + bx.toFixed(1) + '" cy="' + by.toFixed(1) +
+         '" r="5" fill="#fff" stroke="#e0a800" stroke-width="3"/>';
+    const anchor = bx > (x0 + x1) / 2 ? "end" : "start";
+    const tx = bx + (anchor === "end" ? -10 : 10);
+    g += '<text x="' + tx.toFixed(1) + '" y="' + (y0 + fsBep + 2) + '" text-anchor="' + anchor +
+         '" font-size="' + fsBep + '" font-weight="700" fill="#8a6100">損益兩平 ' + c.bep + " 人</text>";
+  }
+
+  // axis titles (horizontal, so the y label never collides with the money ticks)
+  g += '<text x="' + ((x0 + x1) / 2).toFixed(1) + '" y="' + (H - 5) +
+       '" text-anchor="middle" font-size="' + fsAxis + '" fill="#5b6b7c">招生人數（人）</text>';
+  g += '<text x="4" y="' + (fsAxis + 3).toFixed(1) + '" font-size="' + fsAxis +
+       '" fill="#5b6b7c">淨利（' + esc(cur().sym) + '）</text>';
+
+  host.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" xmlns="http://www.w3.org/2000/svg" ' +
+    'role="img" aria-label="人數對淨利折線圖">' + g + "</svg>";
+}
+
+/* ========================= persistence ========================= */
+let saveTimer = null;
+function scheduleSave(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(save, 350);
+}
+function save(){
+  try{
+    localStorage.setItem(STORE_KEY, JSON.stringify(state));
+    flashHint("已自動儲存 " + new Date().toLocaleTimeString("zh-Hant-TW"));
+  }catch(e){
+    flashHint("儲存失敗：" + e.message);
+  }
+}
+function load(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(!raw) return null;
+    return migrate(JSON.parse(raw));
+  }catch(e){
+    return null;
+  }
+}
+function flashHint(txt){
+  const el = document.getElementById("saveHint");
+  if(el) el.textContent = txt;
+}
+
+// merge loaded data onto defaults so older / partial files still open
+function migrate(data){
+  const d = defaultState();
+  if(!data || typeof data !== "object") return d;
+  const s = {
+    currency: CURRENCIES[data.currency] ? data.currency : d.currency,
+    meta: Object.assign({}, d.meta, data.meta || {}),
+    pricing: {
+      base: num((data.pricing || {}).base),
+      plans: Array.isArray((data.pricing || {}).plans)
+        ? data.pricing.plans.map(function(p){
+            return { id: safeId(p.id), name: String(p.name || ""), price: num(p.price) };
+          })
+        : d.pricing.plans
+    },
+    roster: {
+      mode: (data.roster || {}).mode === "list" ? "list" : "quick",
+      quick: Object.assign({}, d.roster.quick, (data.roster || {}).quick || {}),
+      students: Array.isArray((data.roster || {}).students)
+        ? data.roster.students.map(function(x){
+            return {
+              id: safeId(x.id), name: String(x.name || ""),
+              sel: String(x.sel || "base"),
+              customRate: num(x.customRate), customAmount: num(x.customAmount)
+            };
+          })
+        : []
+    },
+    costs: {
+      fixed: Array.isArray((data.costs || {}).fixed)
+        ? data.costs.fixed.map(function(x){
+            return { id: safeId(x.id), name: String(x.name || ""), amount: num(x.amount) };
+          })
+        : d.costs.fixed,
+      variable: Array.isArray((data.costs || {}).variable)
+        ? data.costs.variable.map(function(x){
+            return {
+              id: safeId(x.id), name: String(x.name || ""),
+              type: x.type === "percent" ? "percent" : "amount",
+              value: num(x.value)
+            };
+          })
+        : d.costs.variable
+    }
+  };
+  s.meta.capacity = Math.max(1, Math.min(500, intOf(s.meta.capacity) || 30));
+  s.meta.sessions = Math.max(0, intOf(s.meta.sessions));
+  return s;
+}
+
+/* ========================= events ========================= */
+// basic bound fields (course meta + base price)
+document.addEventListener("input", function(e){
+  const el = e.target;
+  if(!el.dataset || !el.dataset.bind) return;
+  const val = el.type === "number" ? num(el.value) : el.value;
+  setPath(state, el.dataset.bind, val);
+  refresh();
+});
+
+document.getElementById("currency").addEventListener("change", function(e){
+  state.currency = e.target.value;
+  refresh();
+});
+
+// roster mode tabs
+document.querySelectorAll(".tab").forEach(function(b){
+  b.addEventListener("click", function(){
+    state.roster.mode = b.dataset.mode;
+    renderModeTabs();
+    refresh();
+  });
+});
+
+// quick mode inputs
+document.getElementById("q-count").addEventListener("input", function(e){
+  state.roster.quick.count = Math.max(0, intOf(e.target.value));
+  refresh();
+});
+document.getElementById("q-sel").addEventListener("change", function(e){
+  state.roster.quick.sel = e.target.value;
+  syncQuickCustom();
+  refresh();
+});
+document.getElementById("q-custom").addEventListener("input", function(e){
+  const q = state.roster.quick;
+  if(q.sel === "custom_rate") q.customRate = num(e.target.value);
+  else q.customAmount = num(e.target.value);
+  refresh();
+});
+
+// delegated edits inside every dynamic table
+function findItem(kind, id){
+  if(kind === "plan")    return state.pricing.plans.filter(function(x){ return x.id === id; })[0];
+  if(kind === "student") return state.roster.students.filter(function(x){ return x.id === id; })[0];
+  if(kind === "fixed")   return state.costs.fixed.filter(function(x){ return x.id === id; })[0];
+  if(kind === "var")     return state.costs.variable.filter(function(x){ return x.id === id; })[0];
+  return null;
+}
+
+function onRowEdit(e){
+  const el = e.target;
+  const f = el.dataset ? el.dataset.f : null;
+  if(!f) return;
+  const tr = el.closest("tr[data-kind]");
+  if(!tr) return;
+  const item = findItem(tr.dataset.kind, tr.dataset.id);
+  if(!item) return;
+
+  if(f === "name"){
+    item.name = el.value;
+    // a renamed plan must be relabelled inside every roster dropdown
+    if(tr.dataset.kind === "plan"){ renderQuickSelect(); renderStudents(); }
+  }else if(f === "price" || f === "amount" || f === "value"){
+    item[f] = num(el.value);
+  }else if(f === "type"){
+    item.type = el.value;
+  }else if(f === "sel"){
+    item.sel = el.value;
+    const customInput = tr.querySelector('[data-f="custom"]');
+    const isRate = item.sel === "custom_rate";
+    const isAmt = item.sel === "custom_amount";
+    customInput.hidden = !(isRate || isAmt);
+    customInput.placeholder = isAmt ? "實收金額" : "折數 88";
+    customInput.value = isAmt ? item.customAmount : item.customRate;
+  }else if(f === "custom"){
+    if(item.sel === "custom_amount") item.customAmount = num(el.value);
+    else item.customRate = num(el.value);
+  }
+  refresh();
+}
+["input","change"].forEach(function(ev){
+  ["tbl-plans","tbl-students","tbl-fixed","tbl-var"].forEach(function(id){
+    document.getElementById(id).addEventListener(ev, onRowEdit);
+  });
+});
+
+// delete buttons
+document.addEventListener("click", function(e){
+  const btn = e.target.closest("[data-del]");
+  if(!btn) return;
+  const tr = btn.closest("tr[data-kind]");
+  const kind = btn.dataset.del, id = tr.dataset.id;
+  if(kind === "plan"){
+    state.pricing.plans = state.pricing.plans.filter(function(x){ return x.id !== id; });
+    // students pointing at the removed plan fall back to 原價
+    state.roster.students.forEach(function(s){ if(s.sel === "plan:" + id) s.sel = "base"; });
+    if(state.roster.quick.sel === "plan:" + id) state.roster.quick.sel = "base";
+    renderPlans(); renderQuickSelect(); renderStudents(); syncQuickCustom();
+  }else if(kind === "student"){
+    state.roster.students = state.roster.students.filter(function(x){ return x.id !== id; });
+    renderStudents();
+  }else if(kind === "fixed"){
+    state.costs.fixed = state.costs.fixed.filter(function(x){ return x.id !== id; });
+    renderFixed();
+  }else if(kind === "var"){
+    state.costs.variable = state.costs.variable.filter(function(x){ return x.id !== id; });
+    renderVar();
+  }
+  refresh();
+});
+
+// add buttons
+document.getElementById("addPlan").addEventListener("click", function(){
+  state.pricing.plans.push({ id:uid(), name:"", price:0 });
+  renderPlans(); renderQuickSelect(); renderStudents(); refresh();
+});
+function addStudents(k){
+  for(let i = 0; i < k; i++){
+    state.roster.students.push({ id:uid(), name:"", sel:"base", customRate:0, customAmount:0 });
+  }
+  renderStudents(); refresh();
+}
+document.getElementById("addStudent").addEventListener("click", function(){ addStudents(1); });
+document.getElementById("addStudent5").addEventListener("click", function(){ addStudents(5); });
+document.getElementById("addFixed").addEventListener("click", function(){
+  state.costs.fixed.push({ id:uid(), name:"", amount:0 });
+  renderFixed(); refresh();
+});
+document.getElementById("addVar").addEventListener("click", function(){
+  state.costs.variable.push({ id:uid(), name:"", type:"amount", value:0 });
+  renderVar(); refresh();
+});
+
+// toolbar
+document.getElementById("btnPrint").addEventListener("click", function(){
+  // flush a pending debounced render so the printout is never one edit behind
+  if(heavyTimer){ clearTimeout(heavyTimer); heavyTimer = null; const c = compute(); renderSensitivity(c); renderChart(c); }
+  window.print();
+});
+
+document.getElementById("btnExport").addEventListener("click", function(){
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const name = (state.meta.name || "未命名課程").replace(/[\\/:*?"<>|]/g, "_");
+  a.href = url;
+  a.download = "課程損益試算_" + name + "_" + new Date().toISOString().slice(0,10) + ".json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+  flashHint("已匯出 JSON");
+});
+
+document.getElementById("btnImport").addEventListener("click", function(){
+  document.getElementById("fileImport").click();
+});
+document.getElementById("fileImport").addEventListener("change", function(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(){
+    try{
+      state = migrate(JSON.parse(reader.result));
+      renderAll();
+      flashHint("已匯入 " + file.name);
+    }catch(err){
+      alert("匯入失敗：檔案不是有效的 JSON。\n" + err.message);
+    }
+  };
+  reader.readAsText(file, "utf-8");
+  e.target.value = "";
+});
+
+document.getElementById("btnReset").addEventListener("click", function(){
+  if(!confirm("確定要清除所有資料並回到預設狀態嗎？此動作無法復原。")) return;
+  try{ localStorage.removeItem(STORE_KEY); }catch(e){}
+  state = defaultState();
+  renderAll();
+  flashHint("已清除資料");
+});
+
+// the chart picks its geometry from the container width, so rotating a phone
+// or resizing a window has to redraw it
+let rzTimer = null;
+window.addEventListener("resize", function(){
+  clearTimeout(rzTimer);
+  rzTimer = setTimeout(function(){ renderChart(compute()); }, 200);
+});
+
+/* ========================= boot ========================= */
+const loaded = load();
+if(loaded) state = loaded;
+renderAll();
+</script>
+</body>
+</html>
